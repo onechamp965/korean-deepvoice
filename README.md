@@ -1,5 +1,10 @@
 # DeepVoice Radar — 0.5초 실시간 AI 딥보이스 탐지 레이더
 
+## 발표 자료
+
+- [발표 PDF (8장)](docs/DeepVoice-Radar.pdf)
+- [Gamma 원본 발표 자료](https://gamma.app/docs/DeepVoice-Radar-pd5f0b7ntlnkeg2)
+
 두 사람이 통화하는 동안 **내 목소리(Local)와 상대 목소리(Remote)를 분리해** 0.5초 단위로 각각 판정합니다. 두 탭에서 같은 방 코드로 접속하면 실제 통화처럼 테스트할 수 있습니다.
 
 ## 왜 Gradio가 아닌가
