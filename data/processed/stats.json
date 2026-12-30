@@ -1,0 +1,21 @@
+{
+  "sr": 16000,
+  "window_sec": 0.5,
+  "stride_sec": 0.25,
+  "seed": 42,
+  "splits": {
+    "train": {
+      "FAKE": 42,
+      "REAL": 51
+    },
+    "val": {
+      "FAKE": 5,
+      "REAL": 7
+    },
+    "test": {
+      "FAKE": 5,
+      "REAL": 6
+    }
+  },
+  "demo": true
+}

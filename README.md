@@ -1,0 +1,70 @@
+# DeepVoice Radar — 0.5초 실시간 AI 딥보이스 탐지 레이더
+
+두 사람이 통화하는 동안 **내 목소리(Local)와 상대 목소리(Remote)를 분리해** 0.5초 단위로 각각 판정합니다. 두 탭에서 같은 방 코드로 접속하면 실제 통화처럼 테스트할 수 있습니다.
+
+## 왜 Gradio가 아닌가
+
+Gradio는 데모용 업로드/큐 중심이라 0.5초 실시간 양방향 오디오와 커스텀 레이더 UI에는 부적합합니다. 대신 **FastAPI + WebSocket + WebRTC**를 사용합니다.
+
+- `/ws?channel=local|remote` — 채널별 0.5초 PCM 판정
+- `/ws/signal` — WebRTC 시그널링 릴레이 (offer/answer/ICE)
+- `web/index.html` — 빌드 없는 단일 파일 UI
+
+## 구조
+
+```
+내 마이크 ──────────────> /ws?channel=local ──> 탐지기
+상대 음성(WebRTC) ──────> /ws?channel=remote ─> 탐지기
+웹 UI: 두 채널 레이더 + 연속 FAKE 경고 + 실시간 AI 채팅
+```
+
+- `train/make_data.py` — 사람/AI 음성을 16kHz·0.5초로 자르고 train/val/test manifest 생성
+- `train/train_detector.py` — WavLM-base + Attention Pooling 분류 학습 (MVP)
+- `train/train_qwen3.py` — WavLM(동결) 특징을 Qwen3-0.6B LoRA로 융합 학습 (선택)
+- `app/` — FastAPI + WebSocket 백엔드. 학습 모델이 없으면 DEMO 휴리스틱으로 동작
+- `web/index.html` — 레이더 UI (빌드 없음, 단일 파일)
+
+## 1) 환경 준비 (RTX A4000 16GB 기준)
+
+```bat
+cd C:\deepvoice-radar
+python -m venv .venv
+.venv\Scripts\activate
+pip install torch --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements.txt
+```
+
+> 학습 전에 `llama-server` 등 GPU를 점유하는 프로그램을 먼저 종료하세요.
+
+## 2) 데이터 (데모로 먼저 확인)
+
+```bat
+python train/make_data.py --demo --demo-n 20
+```
+
+실제 데이터는 `data/raw/real`, `data/raw/fake` (또는 `bonafide`/`spoof`) 폴더에 넣고:
+
+```bat
+python train/make_data.py --input data/raw --output data/processed
+```
+
+## 3) 학습 (시간이 없을 때 Stage 1부터)
+
+```bat
+python train/train_detector.py --epochs 3 --freeze-all
+python train/train_detector.py --epochs 10 --unfreeze-top 4
+python train/train_qwen3.py --epochs 5
+```
+
+## 4) 웹 데모 실행
+
+```bat
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+브라우저에서 `http://127.0.0.1:8000` 접속 → “통화 시작”. 상대는 같은 주소에 `?room=XXXXXX`를 붙여 접속하면 됩니다. 마이크 없이도 “시뮬레이션”으로 두 채널을 확인할 수 있습니다. 학습 모델이 없으면 화면에 **DEMO 모드**로 표시됩니다.
+
+## 주의
+
+- 데모 휴리스틱은 합성 데모 음성의 고주파 아티팩트만 구분합니다. 실제 사람/AI 판정은 학습된 모델이 필요합니다.
+- 0.5초 한 번의 결과로 단정하지 않고, 3개 윈도우 연속 FAKE일 때만 경고합니다.

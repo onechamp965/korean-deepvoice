@@ -1,0 +1,12 @@
+{"id": "val_4a98e7195d6f", "path": "wavs/val_4a98e7195d6f.wav", "label": 1, "label_name": "FAKE", "source": "data\\raw_demo\\fake\\demo_fake_005.wav", "window_start_sec": 0.0, "sr": 16000, "duration_sec": 0.5}
+{"id": "val_4421af8b4eb9", "path": "wavs/val_4421af8b4eb9.wav", "label": 1, "label_name": "FAKE", "source": "data\\raw_demo\\fake\\demo_fake_005.wav", "window_start_sec": 0.25, "sr": 16000, "duration_sec": 0.5}
+{"id": "val_469930b899ea", "path": "wavs/val_469930b899ea.wav", "label": 1, "label_name": "FAKE", "source": "data\\raw_demo\\fake\\demo_fake_005.wav", "window_start_sec": 0.5, "sr": 16000, "duration_sec": 0.5}
+{"id": "val_83ac9141b50e", "path": "wavs/val_83ac9141b50e.wav", "label": 1, "label_name": "FAKE", "source": "data\\raw_demo\\fake\\demo_fake_005.wav", "window_start_sec": 0.75, "sr": 16000, "duration_sec": 0.5}
+{"id": "val_5c437031be3d", "path": "wavs/val_5c437031be3d.wav", "label": 1, "label_name": "FAKE", "source": "data\\raw_demo\\fake\\demo_fake_005.wav", "window_start_sec": 1.0, "sr": 16000, "duration_sec": 0.5}
+{"id": "val_57f950220345", "path": "wavs/val_57f950220345.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_003.wav", "window_start_sec": 0.0, "sr": 16000, "duration_sec": 0.5}
+{"id": "val_4b4d010b915a", "path": "wavs/val_4b4d010b915a.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_003.wav", "window_start_sec": 0.25, "sr": 16000, "duration_sec": 0.5}
+{"id": "val_260364fb826a", "path": "wavs/val_260364fb826a.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_003.wav", "window_start_sec": 0.5, "sr": 16000, "duration_sec": 0.5}
+{"id": "val_5b3ab085b0ba", "path": "wavs/val_5b3ab085b0ba.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_003.wav", "window_start_sec": 0.75, "sr": 16000, "duration_sec": 0.5}
+{"id": "val_860c46eb35c5", "path": "wavs/val_860c46eb35c5.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_003.wav", "window_start_sec": 1.0, "sr": 16000, "duration_sec": 0.5}
+{"id": "val_2d9c6ab08db4", "path": "wavs/val_2d9c6ab08db4.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_003.wav", "window_start_sec": 1.25, "sr": 16000, "duration_sec": 0.5}
+{"id": "val_5eff4aa0cce8", "path": "wavs/val_5eff4aa0cce8.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_003.wav", "window_start_sec": 1.5, "sr": 16000, "duration_sec": 0.5}

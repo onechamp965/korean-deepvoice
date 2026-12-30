@@ -1,0 +1,13 @@
+# DeepVoice Radar - 별도 venv에 설치하세요 (Unsloth 샌드박스 python과 섞지 않기)
+#   python -m venv .venv && .venv\Scripts\activate
+#   pip install -r requirements.txt
+# PyTorch는 CUDA 버전에 맞춰 공식 설치 명령으로 먼저 받으세요:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+numpy>=1.26
+soundfile>=0.12
+transformers>=4.44
+peft>=0.12
+accelerate>=0.33
+fastapi>=0.115
+uvicorn[standard]>=0.30
+websockets>=12

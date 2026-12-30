@@ -1,0 +1,11 @@
+{"id": "test_0115cadcdc3b", "path": "wavs/test_0115cadcdc3b.wav", "label": 1, "label_name": "FAKE", "source": "data\\raw_demo\\fake\\demo_fake_003.wav", "window_start_sec": 0.0, "sr": 16000, "duration_sec": 0.5}
+{"id": "test_41cd07f7e9e6", "path": "wavs/test_41cd07f7e9e6.wav", "label": 1, "label_name": "FAKE", "source": "data\\raw_demo\\fake\\demo_fake_003.wav", "window_start_sec": 0.25, "sr": 16000, "duration_sec": 0.5}
+{"id": "test_b7d7197c2240", "path": "wavs/test_b7d7197c2240.wav", "label": 1, "label_name": "FAKE", "source": "data\\raw_demo\\fake\\demo_fake_003.wav", "window_start_sec": 0.5, "sr": 16000, "duration_sec": 0.5}
+{"id": "test_8444e9066899", "path": "wavs/test_8444e9066899.wav", "label": 1, "label_name": "FAKE", "source": "data\\raw_demo\\fake\\demo_fake_003.wav", "window_start_sec": 0.75, "sr": 16000, "duration_sec": 0.5}
+{"id": "test_c065b588dc2a", "path": "wavs/test_c065b588dc2a.wav", "label": 1, "label_name": "FAKE", "source": "data\\raw_demo\\fake\\demo_fake_003.wav", "window_start_sec": 1.0, "sr": 16000, "duration_sec": 0.5}
+{"id": "test_118c65f9003a", "path": "wavs/test_118c65f9003a.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_007.wav", "window_start_sec": 0.0, "sr": 16000, "duration_sec": 0.5}
+{"id": "test_0d99b1402a07", "path": "wavs/test_0d99b1402a07.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_007.wav", "window_start_sec": 0.25, "sr": 16000, "duration_sec": 0.5}
+{"id": "test_15dcc4a31aa4", "path": "wavs/test_15dcc4a31aa4.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_007.wav", "window_start_sec": 0.5, "sr": 16000, "duration_sec": 0.5}
+{"id": "test_9a1338d0c063", "path": "wavs/test_9a1338d0c063.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_007.wav", "window_start_sec": 0.75, "sr": 16000, "duration_sec": 0.5}
+{"id": "test_619623a21288", "path": "wavs/test_619623a21288.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_007.wav", "window_start_sec": 1.0, "sr": 16000, "duration_sec": 0.5}
+{"id": "test_fe5bbb41135b", "path": "wavs/test_fe5bbb41135b.wav", "label": 0, "label_name": "REAL", "source": "data\\raw_demo\\real\\demo_real_007.wav", "window_start_sec": 1.25, "sr": 16000, "duration_sec": 0.5}
