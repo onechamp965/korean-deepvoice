@@ -1,0 +1,3 @@
+-r requirements.txt
+# API regression tests (runtime server does not require httpx)
+httpx>=0.27

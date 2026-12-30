@@ -47,7 +47,8 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ### 맥북 주의사항
 
 - **마이크 권한**: Chrome/Safari에서 처음 통화 시작 시 마이크 허용 팝업이 뜹니다. 거부하면 시뮬레이션으로 대체하세요.
-- **두 탭 테스트**: 같은 맥북의 두 탭은 WebRTC 루프백으로 연결됩니다. 실제 두 기기 테스트는 같은 Wi-Fi에서 `http://<맥북 IP>:8000` 으로 접속하면 됩니다 (CORS는 localhost만 허용하므로, 외부 IP 접속 시 `app/main.py`의 `allow_origin_regex`를 조정하세요).
+- **두 기기 테스트**: 휴대폰 마이크는 신뢰된 HTTPS가 필요합니다. [같은 와이파이 HTTPS 시연 안내](LAN_DEMO.md)를 따르세요. 같은 출처 접속이므로 CORS 허용 범위 변경은 필요하지 않습니다.
+
 - **Piper TTS**: `brew install piper` + `voices/ko_KR-medium.onnx` 다운로드 후 `voices/`에 넣으면 내레이션이 켜집니다. 없어도 나머지 기능은 동작합니다.
 - **Ollama**: `brew install --cask ollama` 후 `ollama pull qwen3:0.6b`를 하면 피싱 분석이 LLM 모드로 동작합니다. 없어도 규칙 휴리스틱으로 동작합니다.
 - **학습은 맥북에서 금지**: WavLM 파인튜닝은 RTX A4000(16GB)급 GPU가 필요합니다. 맥북에서는 `checkpoints/detector-best/model.pt`를 미리 받아 두면 학습된 모델로 추론됩니다.

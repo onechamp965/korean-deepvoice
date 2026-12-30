@@ -12,3 +12,6 @@ accelerate>=0.33
 fastapi>=0.115
 uvicorn[standard]>=0.30
 websockets>=12
+
+# FastAPI file upload / multipart form parsing
+python-multipart>=0.0.18

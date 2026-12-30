@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import time
 import uuid
 from collections import deque
@@ -191,31 +192,31 @@ def _lan_ip() -> str | None:
     return None
 
 
+def _share_url(request: Request) -> str:
+    # Launcher sets the exact certificate-covered LAN origin, including HTTPS port.
+    configured = os.environ.get("DEEPVOICE_LAN_URL", "").rstrip("/")
+    if configured:
+        return configured
+    host = request.url.hostname or "127.0.0.1"
+    ip = _lan_ip() if host in ("127.0.0.1", "localhost") else host
+    port = request.url.port
+    suffix = f":{port}" if port else ""
+    return f"{request.url.scheme}://{ip or host}{suffix}"
+
+
 @app.get("/api/lan")
 async def lan_info(request: Request):
-    """핸드폰/맥북 접속용 LAN 주소 (QR 모달 표시용)."""
-    host = request.headers.get("host", "127.0.0.1:8000")
-    ip = _lan_ip()
-    if ip:
-        port = host.rsplit(":", 1)[1] if ":" in host else "8000"
-        return {"lan_ip": ip, "url": f"{request.url.scheme}://{ip}:{port}"}
-    return {"lan_ip": None, "url": f"{request.url.scheme}://{host}"}
+    url = _share_url(request)
+    return {"lan_ip": urlparse(url).hostname, "url": url}
 
 
 @app.get("/api/qr")
 async def qr_code(request: Request, room: str = "default"):
-    """방 코드 접속용 QR PNG. 127.0.0.1로 접속해도 LAN IP를 넣어 핸드폰에서 스캔 가능."""
     import re
 
     room = re.sub(r"[^A-Za-z0-9_-]", "", room)[:16] or "default"
-    host = request.headers.get("host", "127.0.0.1:8000")
-    if "127.0.0.1" in host or "localhost" in host:
-        lan = _lan_ip()
-        if lan:
-            port = host.rsplit(":", 1)[1] if ":" in host else "8000"
-            host = f"{lan}:{port}"
     try:
-        png = make_qr_png(f"{request.url.scheme}://{host}/?room={room}")
+        png = make_qr_png(f"{_share_url(request)}/?room={room}")
     except ValueError:
         return JSONResponse(status_code=400, content={"error": "room code too long"})
     return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})

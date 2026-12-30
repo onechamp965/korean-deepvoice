@@ -508,6 +508,7 @@ footer{max-width:1360px;margin:0 auto;padding:20px 24px 40px;color:var(--ink3);f
   </div>
 </div>
 
+<audio id="remoteAudio" autoplay playsinline controls aria-label="상대 통화 음성" style="width:100%;max-width:360px"></audio>
 <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
 <script>
@@ -520,6 +521,7 @@ const WIN = 8000, SR = 16000;
 let thresh = 50, alarmN = 3, simOn = false, simTimer = null, ctx = null;
 let pc = null, signalWs = null, myId = null, peerId = null, roomCode = null;
 let localStream = null, remoteStream = null, textRisk = null;
+let pendingIce = [];
 const lastSend = {};
 const THEMES = [
   ['light','라이트','#f7f5f2','#0f766e'],['dark','다크','#141a18','#2dd4bf'],['neon','네온','#150e26','#a855f7'],
@@ -673,7 +675,17 @@ function silentTrack(){
 function createPeerConnection(){
   pc = new RTCPeerConnection({iceServers: []}); // 온프레미스: STUN/클라우드 없음, LAN 호스트 후보만 사용
   pc.onicecandidate = e => { if(e.candidate && signalWs && signalWs.readyState===1) signalWs.send(JSON.stringify({type:'ice', to:peerId, candidate:e.candidate.toJSON()})); };
-  pc.ontrack = e => { if(e.streams && e.streams[0]){ remoteStream = e.streams[0]; attachPipeline(remoteStream, 'remote'); toast('상대 음성이 연결됐습니다.'); } };
+  pc.ontrack = e => {
+    remoteStream = e.streams[0] || new MediaStream([e.track]);
+    attachPipeline(remoteStream, 'remote');
+    const audio = $('remoteAudio'); audio.srcObject = remoteStream;
+    audio.play().catch(() => toast('상대 음성 재생 버튼을 눌러 소리를 켜주세요.'));
+    toast('상대 음성이 연결됐습니다.');
+  };
+  pc.onconnectionstatechange = () => {
+    if(pc && pc.connectionState === 'connected') toast('두 기기 통화 연결 완료');
+    if(pc && pc.connectionState === 'failed') toast('통화 연결 실패: 와이파이의 기기 간 통신 차단 여부를 확인하세요.');
+  };
   // 마이크가 없어도(권한 거부·비보안 컨텍스트) 음성 채널을 유지한다 — AI 음성 재생 시 replaceTrack 으로 교체
   const micTrack = localStream && localStream.getAudioTracks()[0];
   if(micTrack) pc.addTrack(micTrack, localStream);
@@ -683,27 +695,35 @@ async function createOffer(){
   if(!pc) createPeerConnection();
   try{ const offer = await pc.createOffer(); await pc.setLocalDescription(offer); if(signalWs && signalWs.readyState===1) signalWs.send(JSON.stringify({type:'offer', to:peerId, sdp:offer})); }catch(e){}
 }
+async function flushIce(){
+  while(pendingIce.length && pc && pc.remoteDescription) await pc.addIceCandidate(pendingIce.shift());
+}
 function connectSignal(room){
   signalWs = new WebSocket((location.protocol==='https:'?'wss://':'ws://') + location.host + '/ws/signal');
+  signalWs.onerror = () => toast('통화 서버 연결 실패: HTTPS 주소와 인증서 신뢰를 확인하세요.');
   signalWs.onopen = () => signalWs.send(JSON.stringify({type:'join', room}));
   signalWs.onmessage = async e => {
     let m; try{ m = JSON.parse(e.data); }catch(err){ return; }
     if(m.type==='joined'){
       myId = m.id;
       const others = (m.peer_ids||[]).filter(id => id !== myId);
-      if(others.length){ peerId = others[0]; if(!pc) createOffer(); }
+      if(others.length){ peerId = others[0]; } // 기존 참가자만 offer 생성: 동시 offer 충돌 방지
     } else if(m.type==='peer-joined'){
       peerId = m.id; if(!pc) createOffer();
     } else if(m.type==='offer'){
       peerId = m.from || peerId;
       if(!pc) createPeerConnection();
-      try{ await pc.setRemoteDescription(m.sdp); const ans = await pc.createAnswer(); await pc.setLocalDescription(ans); signalWs.send(JSON.stringify({type:'answer', to:peerId, sdp:ans})); }catch(err){}
-    } else if(m.type==='answer'){ try{ await pc.setRemoteDescription(m.sdp); }catch(err){} }
-    else if(m.type==='ice'){ try{ await pc.addIceCandidate(m.candidate); }catch(err){} }
-    else if(m.type==='peer-left'){ toast('상대 연결이 종료됐습니다.'); detachPipeline('remote'); }
+      try{ await pc.setRemoteDescription(m.sdp); await flushIce(); const ans = await pc.createAnswer(); await pc.setLocalDescription(ans); signalWs.send(JSON.stringify({type:'answer', to:peerId, sdp:ans})); }catch(err){}
+    } else if(m.type==='answer'){ try{ await pc.setRemoteDescription(m.sdp); await flushIce(); }catch(err){ toast('통화 응답 처리 실패: 통화 종료 후 다시 연결하세요.'); } }
+    else if(m.type==='ice'){ try{ if(pc && pc.remoteDescription) await pc.addIceCandidate(m.candidate); else pendingIce.push(m.candidate); }catch(err){ toast('음성 연결 후보 처리 실패'); } }
+    else if(m.type==='peer-left'){ toast('상대 연결이 종료됐습니다.'); detachPipeline('remote'); if(pc) pc.close(); pc=null; peerId=null; pendingIce=[]; $('remoteAudio').srcObject=null; }
   };
 }
 async function startCall(){
+  if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    toast('실제 통화에는 신뢰된 HTTPS가 필요합니다. LAN_DEMO.md의 인증서 설정을 확인하세요.'); return;
+  }
+  ensureCtx(); // 모바일 사용자 클릭 안에서 AudioContext 활성화
   stopSim();
   roomCode = new URLSearchParams(location.search).get('room') || roomCode || randomCode();
   $('roomCode').textContent = roomCode;
@@ -713,7 +733,7 @@ async function startCall(){
     if(deviceId) audio.deviceId = {exact: deviceId};
     localStream = await navigator.mediaDevices.getUserMedia({audio});
     attachPipeline(localStream, 'local');
-  }catch(e){ toast('마이크 없이 연결합니다 — AI 음성 파일 테스트는 가능합니다.'); }
+  }catch(e){ toast('마이크 권한을 허용한 뒤 통화 시작을 다시 눌러주세요.'); return; }
   connectSignal(roomCode);
   $('callBtn').disabled = true; $('endCallBtn').disabled = false;
   toast('통화 방 ' + roomCode + ' 생성 — 상대에게 링크를 공유하세요.');
@@ -722,9 +742,9 @@ function endCall(){
   try{ if(signalWs && signalWs.readyState===1) signalWs.send(JSON.stringify({type:'leave'})); }catch(e){}
   try{ pc && pc.close(); }catch(e){}
   detachPipeline('local'); detachPipeline('remote');
-  try{ localStream && localStream.getTracks().forEach(t=>t.close()); }catch(e){}
+  try{ localStream && localStream.getTracks().forEach(t=>t.stop()); }catch(e){}
   try{ signalWs && signalWs.close(); }catch(e){}
-  pc=null; signalWs=null; localStream=null; remoteStream=null; peerId=null;
+  pc=null; signalWs=null; localStream=null; remoteStream=null; peerId=null; pendingIce=[]; $('remoteAudio').srcObject=null;
   $('callBtn').disabled = false; $('endCallBtn').disabled = true;
   toast('통화를 종료했습니다.');
 }
@@ -1104,7 +1124,9 @@ async function copyTextFallback(text){
 $('copyLinkBtn').addEventListener('click', async () => {
   const code = roomCode || $('roomCode').textContent;
   if(!code || code === '—'){ toast('방 코드를 만들지 못했습니다.'); return; }
-  const link = location.origin + '/?room=' + code;
+  let origin = location.origin;
+  try{ origin = (await (await fetch('/api/lan')).json()).url; }catch(e){}
+  const link = origin + '/?room=' + encodeURIComponent(code);
   if(await copyTextFallback(link)) toast('통화 링크를 복사했습니다.');
   else toast('링크: ' + link);
 });

@@ -1,5 +1,18 @@
 # DeepVoice Radar — 0.5초 실시간 AI 딥보이스 탐지 레이더
 
+## 맥북 + 휴대폰 통화 시연 (같은 와이파이)
+
+**[Cloudflare 없이 로컬 HTTPS로 시연하기 →](LAN_DEMO.md)**
+
+```bash
+source .venv/bin/activate
+python scripts/lan_demo.py
+```
+
+출력된 `https://<맥북-IP>:8443`을 두 기기에서 엽니다. 최초에는 양쪽 기기에서 데모 CA 인증서를 직접 설치·신뢰해야 합니다. 같은 와이파이의 기기 간 통신이 허용되어야 합니다. 설치부터 연결 진단·모델·제한 사항은 위 안내에 정리했습니다.
+
+[전체 문서 목차](docs/README.md) · [LAN 구성 검증 결과](docs/LAN_VERIFICATION.md)
+
 ## 발표 자료
 
 - [발표 PDF (8장)](docs/DeepVoice-Radar.pdf)

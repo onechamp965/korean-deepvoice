@@ -8,3 +8,15 @@ outputs/
 *.gguf
 *.safetensors
 data/raw/
+
+# Local demo TLS: certificates, CA keys and runtime logs stay local
+.local-tls/
+*.key
+*.pem
+*.cer
+*.csr
+*.srl
+*.log
+.env
+node_modules/
+.next/
