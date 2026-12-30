@@ -1,5 +1,9 @@
 # DeepVoice Radar — 0.5초 실시간 AI 딥보이스 탐지 레이더
 
+**[공개 데모 열기](https://deepvoice-radar.vercel.app)** · [Vercel 배포 방법과 제한](VERCEL_DEPLOYMENT.md)
+
+공개 데모는 Vercel에서 음향을 처리하며 학습 가중치 없는 DEMO 모드입니다. 맥북과 휴대폰에서 인증서 설치 없이 접속할 수 있습니다.
+
 ## 맥북 + 휴대폰 통화 시연 (같은 와이파이)
 
 **[Cloudflare 없이 로컬 HTTPS로 시연하기 →](LAN_DEMO.md)**

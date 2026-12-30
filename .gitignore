@@ -20,3 +20,5 @@ data/raw/
 .env
 node_modules/
 .next/
+
+.vercel/

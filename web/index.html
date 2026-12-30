@@ -1168,6 +1168,12 @@ fetch('/api/health').then(r => r.json()).then(d => {
   if(d.model && !d.model.includes('demo')) $('modePill').innerHTML = '<span class="dot"></span>학습 모델 연결됨';
 }).catch(()=>{});
 fetch('/api/status').then(r => r.json()).then(d => {
+  if(d.deployment === 'vercel'){
+    const notice = document.createElement('div');
+    notice.style.cssText = 'padding:12px 18px;background:#fff3cd;color:#664d03;text-align:center;font-size:14px';
+    notice.textContent = '클라우드 데모 · 음성 분석 데이터는 Vercel 서버로 전송됩니다. 학습 모델·로컬 LLM은 연결되지 않았습니다. 통화는 5분 이내 시연용입니다.';
+    document.body.prepend(notice);
+  }
   $('stDetector').textContent = d.detector;
   $('stTts').textContent = d.tts;
   $('stLlm').textContent = d.llm;

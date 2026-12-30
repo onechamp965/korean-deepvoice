@@ -2,6 +2,7 @@
 
 | 필요한 정보 | 문서 |
 |---|---|
+| Vercel 공개 데모·배포 방법 | [공개 배포 안내](../VERCEL_DEPLOYMENT.md) |
 | 프로젝트 소개·기본 실행 | [README](../README.md) |
 | 맥북 + 휴대폰, Cloudflare 없는 실제 통화 준비 | [LAN 시연 전체 안내](../LAN_DEMO.md) |
 | LAN 변경·테스트 결과와 미검증 범위 | [검증 기록](LAN_VERIFICATION.md) |

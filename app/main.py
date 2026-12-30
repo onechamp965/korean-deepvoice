@@ -86,6 +86,7 @@ async def health():
 @app.get("/api/status")
 async def status():
     return {
+        "deployment": os.environ.get("DEEPVOICE_DEPLOYMENT", "local"),
         "detector": detector.mode,
         "tts": "piper" if tts_available() else "unavailable",
         "llm": "ollama-qwen3" if _ollama_up() else "demo",
