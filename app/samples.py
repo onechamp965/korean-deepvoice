@@ -37,10 +37,28 @@ def _synth_fake(rng: np.random.Generator, sr: int = SR, dur: float = DUR) -> np.
     return np.clip(y, -1, 1).astype(np.float32)
 
 
+def _synth_ai(rng: np.random.Generator, sr: int = SR, dur: float = DUR) -> np.ndarray:
+    """사람 흉내 AI 음성: 자연스러운 f0/조화수(사람처럼 들림) + AI 아티팩트.
+
+    실제 AI 음성(예: TTS/보이스 클론)처럼 들리지만, 양자화 스텝과 고주파
+    버즈가 섞여 있어 데모 휴리스틱이 FAKE로 잡는 '어려운' 케이스다.
+    """
+    y = _synth_real(rng, sr, dur)
+    # 1) 미세 진폭 평활 (사람보다 '매끈한' 음량)
+    y = np.convolve(y, np.ones(5, dtype=np.float32) / 5, mode="same")
+    # 2) 양자화 (합성 음성의 계단 아티팩트)
+    steps = rng.uniform(32, 64)
+    y = np.round(y * steps) / steps
+    # 3) 고주파 버즈 (6.5k/7.9k) — 평활 이후에 얹어 아티팩트가 남도록
+    t = np.arange(len(y), dtype=np.float32) / sr
+    y = y + 0.05 * np.sin(2 * np.pi * 6500 * t) + 0.035 * np.sin(2 * np.pi * 7900 * t)
+    return np.clip(y, -1, 1).astype(np.float32)
+
+
 def wav_bytes(kind: str) -> bytes:
-    """kind: 'real' | 'fake' -> 0.5초 wav 바이트 (16kHz 모노 PCM16)"""
-    rng = np.random.default_rng(42 if kind == "real" else 43)
-    y = _synth_real(rng) if kind == "real" else _synth_fake(rng)
+    """kind: 'real' | 'fake' | 'ai' -> 0.5초 wav 바이트 (16kHz 모노 PCM16)"""
+    rng = np.random.default_rng({"real": 42, "fake": 43, "ai": 44}[kind])
+    y = {"real": _synth_real, "fake": _synth_fake, "ai": _synth_ai}[kind](rng)
     buf = io.BytesIO()
     with wave.open(buf, "wb") as wf:
         wf.setnchannels(1)

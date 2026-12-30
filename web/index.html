@@ -285,7 +285,7 @@ footer{max-width:1360px;margin:0 auto;padding:20px 24px 40px;color:var(--ink3);f
         <button class="btn btn-primary" id="callBtn">통화 시작</button>
         <button class="btn btn-danger" id="endCallBtn" disabled>통화 종료</button>
         <button class="btn btn-ghost" id="simBtn">시뮬레이션</button>
-        <span class="room-chip">방 코드 <code id="roomCode">—</code> <button id="copyLinkBtn">링크 복사</button></span>
+        <span class="room-chip">방 코드 <code id="roomCode">—</code> <button id="copyLinkBtn">링크 복사</button> <button id="qrBtn">QR 코드</button></span>
       </div>
     </div>
 
@@ -468,7 +468,15 @@ footer{max-width:1360px;margin:0 auto;padding:20px 24px 40px;color:var(--ink3);f
       <div class="sample-row">
         <button type="button" id="sampleReal">사람 샘플</button>
         <button type="button" id="sampleFake">AI 샘플</button>
+        <button type="button" id="sampleAi">AI 흉내 음성</button>
       </div>
+      <p class="sub" style="margin-top:10px">AI 음성(보이스 클론·TTS 결과)을 올려도 판정됩니다. <button type="button" id="injectAiBtn" style="font:inherit;color:var(--accent);background:none;border:none;cursor:pointer;text-decoration:underline;padding:0">AI 음성 주입 테스트</button>를 누르면 사람 흉내 AI 음성을 상대 채널 레이더에 실시간으로 흘려보냅니다.</p>
+      <div class="sample-row" style="margin-top:12px">
+        <button type="button" id="sendAiSampleBtn">AI 샘플 → 상대에게</button>
+        <button type="button" id="sendAiFileBtn">AI 음성 파일 → 상대에게</button>
+      </div>
+      <input type="file" id="aiFileInput" accept="audio/*" hidden>
+      <p class="sub">상대와 통화가 연결된 상태에서 누르면, 이 기기의 AI 음성이 상대 레이더로 실시간 전송됩니다 (4.5초 재생 후 마이크로 복귀).</p>
       <div class="file-result" id="frWrap"><div class="fr-num" id="frNum">—</div><div id="frLabel">—</div></div>
     </section>
   </aside>
@@ -487,6 +495,16 @@ footer{max-width:1360px;margin:0 auto;padding:20px 24px 40px;color:var(--ink3);f
       <button class="btn btn-ghost" id="obSkip">건너뛰기</button>
       <button class="btn btn-primary" id="obNext">다음</button>
     </div>
+  </div>
+</div>
+
+<div class="onboard" id="qrModal" role="dialog" aria-modal="true">
+  <div class="onboard-card" style="text-align:center">
+    <h2>핸드폰으로 접속</h2>
+    <p>같은 Wi-Fi에 연결된 핸드폰 카메라로 QR을 스캔하세요. 방 코드가 자동으로 들어갑니다.</p>
+    <img id="qrImg" alt="QR 코드" width="240" height="240" style="display:block;margin:18px auto;background:#fff;padding:10px;border-radius:12px">
+    <p id="qrUrl" style="font-family:var(--mono);font-size:13px;word-break:break-all;color:var(--ink2)"></p>
+    <div class="ob-actions" style="justify-content:center"><button class="btn btn-primary" id="qrClose">닫기</button></div>
   </div>
 </div>
 
@@ -647,11 +665,19 @@ function detachPipeline(ch){
   c.ws=null; c.proc=null; c.analyser=null; c.buf=[]; c.active=false;
   setStatus(ch, '', '대기 중');
 }
+let silentDest = null;
+function silentTrack(){
+  if(!silentDest) silentDest = ensureCtx().createMediaStreamDestination();
+  return silentDest.stream.getAudioTracks()[0];
+}
 function createPeerConnection(){
-  pc = new RTCPeerConnection();
+  pc = new RTCPeerConnection({iceServers: []}); // 온프레미스: STUN/클라우드 없음, LAN 호스트 후보만 사용
   pc.onicecandidate = e => { if(e.candidate && signalWs && signalWs.readyState===1) signalWs.send(JSON.stringify({type:'ice', to:peerId, candidate:e.candidate.toJSON()})); };
   pc.ontrack = e => { if(e.streams && e.streams[0]){ remoteStream = e.streams[0]; attachPipeline(remoteStream, 'remote'); toast('상대 음성이 연결됐습니다.'); } };
-  if(localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+  // 마이크가 없어도(권한 거부·비보안 컨텍스트) 음성 채널을 유지한다 — AI 음성 재생 시 replaceTrack 으로 교체
+  const micTrack = localStream && localStream.getAudioTracks()[0];
+  if(micTrack) pc.addTrack(micTrack, localStream);
+  else pc.addTrack(silentTrack(), silentDest.stream);
 }
 async function createOffer(){
   if(!pc) createPeerConnection();
@@ -687,7 +713,7 @@ async function startCall(){
     if(deviceId) audio.deviceId = {exact: deviceId};
     localStream = await navigator.mediaDevices.getUserMedia({audio});
     attachPipeline(localStream, 'local');
-  }catch(e){ toast('마이크 권한을 확인해 주세요.'); return; }
+  }catch(e){ toast('마이크 없이 연결합니다 — AI 음성 파일 테스트는 가능합니다.'); }
   connectSignal(roomCode);
   $('callBtn').disabled = true; $('endCallBtn').disabled = false;
   toast('통화 방 ' + roomCode + ' 생성 — 상대에게 링크를 공유하세요.');
@@ -818,6 +844,77 @@ async function samplePredict(kind){
 }
 $('sampleReal').addEventListener('click', () => samplePredict('real'));
 $('sampleFake').addEventListener('click', () => samplePredict('fake'));
+$('sampleAi').addEventListener('click', () => samplePredict('ai'));
+// --- QR 코드 (핸드폰 접속) ---
+async function openQr(){
+  const code = roomCode || $('roomCode').textContent;
+  if(!code || code === '—'){ toast('방 코드를 만들지 못했습니다.'); return; }
+  $('qrImg').src = '/api/qr?room=' + encodeURIComponent(code) + '&t=' + Date.now();
+  try{ const d = await (await fetch('/api/lan')).json(); $('qrUrl').textContent = d.url + '/?room=' + code; }
+  catch(e){ $('qrUrl').textContent = location.origin + '/?room=' + code; }
+  $('qrModal').classList.add('show');
+}
+$('qrBtn').addEventListener('click', openQr);
+$('qrClose').addEventListener('click', () => $('qrModal').classList.remove('show'));
+$('qrModal').addEventListener('click', e => { if(e.target === $('qrModal')) $('qrModal').classList.remove('show'); });
+// --- AI 음성 주입: 사람 흉내 AI 음성을 상대 채널 레이더에 실시간 전송 ---
+async function injectAiVoice(){
+  const btn = $('injectAiBtn'); btn.disabled = true; btn.textContent = '주입 중…';
+  try{
+    const r = await fetch('/api/sample/ai');
+    if(!r.ok) throw new Error('sample');
+    const buf = await r.arrayBuffer();
+    const ac = ensureCtx();
+    const audio = await ac.decodeAudioData(buf.slice(0));
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?channel=remote');
+    ws.binaryType = 'arraybuffer';
+    const sent = await new Promise((resolve, reject) => {
+      ws.onopen = () => {
+        const data = audio.getChannelData(0);
+        const pcm = new Int16Array(WIN);
+        for(let i = 0; i < WIN && i < data.length; i++) pcm[i] = Math.max(-32768, Math.min(32767, Math.round(data[i] * 32767)));
+        ws.send(pcm.buffer);
+        setTimeout(() => { try{ ws.close(); }catch(e){} resolve(true); }, 300);
+      };
+      ws.onerror = reject;
+    });
+    toast(sent ? 'AI 음성을 상대 채널에 주입했습니다. 레이더를 확인하세요.' : '주입 실패');
+  }catch(e){ toast('AI 음성 주입에 실패했습니다.'); }
+  btn.disabled = false; btn.textContent = 'AI 음성 주입 테스트';
+}
+$('injectAiBtn').addEventListener('click', injectAiVoice);
+// --- AI 음성 → 상대 P2P 전송 (replaceTrack, 재협상 없음) ---
+async function playAudioToPeer(audioBuffer, label){
+  if(!pc || !peerId || pc.connectionState === 'closed'){ toast('먼저 통화 시작 후, 상대가 같은 방에 들어오면 됩니다.'); return; }
+  const sender = pc.getSenders().find(s => s.track && s.track.kind === 'audio');
+  if(!sender){ toast('음성 채널이 없습니다.'); return; }
+  const ac = ensureCtx();
+  const dest = ac.createMediaStreamDestination();
+  const src = ac.createBufferSource();
+  src.buffer = audioBuffer; src.loop = true;
+  src.connect(dest);
+  const prevTrack = sender.track;
+  try{ await sender.replaceTrack(dest.stream.getAudioTracks()[0]); src.start(); toast(label + '를 상대에게 재생 중입니다.'); }
+  catch(e){ toast('재생에 실패했습니다.'); return; }
+  setTimeout(async () => { try{ src.stop(); await sender.replaceTrack(prevTrack); }catch(e){} }, 4500);
+}
+$('sendAiSampleBtn').addEventListener('click', async () => {
+  try{
+    const r = await fetch('/api/sample/ai'); if(!r.ok) throw new Error('sample');
+    const audio = await ensureCtx().decodeAudioData(await r.arrayBuffer());
+    playAudioToPeer(audio, 'AI 흉내 음성');
+  }catch(e){ toast('AI 샘플을 불러오지 못했습니다.'); }
+});
+$('sendAiFileBtn').addEventListener('click', () => $('aiFileInput').click());
+$('aiFileInput').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  try{
+    const audio = await ensureCtx().decodeAudioData(await file.arrayBuffer());
+    playAudioToPeer(audio, file.name);
+  }catch(err){ toast('음성 파일을 디코딩하지 못했습니다.'); }
+  e.target.value = '';
+});
 // --- 시나리오 데모 (내 목소리 -> AI 전환) ---
 async function narrate(text){
   if(!$('scenarioTts').checked) return;

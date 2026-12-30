@@ -179,16 +179,16 @@ def _build_matrix(version: int, codewords: list[int]):
                     set_fn(ax + dx, ay + dy, max(abs(dx), abs(dy)) != 1)
     # 다크 모듈 + 포맷 정보 자리 예약
     set_fn(8, 4 * version + 9, True)
-    for i in range(9):
+    for i in range(9):  # (x=i, y=8) / (x=8, y=i)
         if modules[8][i] is None:
-            set_fn(8, i, False)
-        if modules[i][8] is None:
             set_fn(i, 8, False)
-    for i in range(8):
+        if modules[i][8] is None:
+            set_fn(8, i, False)
+    for i in range(8):  # (x=8, y=size-1-i) / (x=size-1-i, y=8)
         if modules[size - 1 - i][8] is None:
-            set_fn(size - 1 - i, 8, False)
-        if modules[8][size - 1 - i] is None:
             set_fn(8, size - 1 - i, False)
+        if modules[8][size - 1 - i] is None:
+            set_fn(size - 1 - i, 8, False)
     # 데이터 배치 (지그재그, 함수 모듈 제외) + 나머지 비트
     bits: list[int] = []
     for cw in codewords:

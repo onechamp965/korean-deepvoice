@@ -121,11 +121,34 @@ if r.status_code == 200:
     check("selftest confusion sum == n", c["TP"] + c["TN"] + c["FP"] + c["FN"] + c["SILENCE"] == 20, str(c))
     check("selftest phishing included", "phishing" in r.json(), str(r.json().get("phishing")))
 
-# 12) UI 스모크: 핵심 컨트롤 존재 + 채팅 제거 확인
+# 12) QR 인코더 (손계산 벡터) + /api/qr + AI 흉내 음성 샘플
+from app.qr import data_codewords, choose_version, make_qr_png
+check("qr data_codewords HELLO v1", data_codewords("HELLO", 1) == [0x40, 0x54, 0x84, 0x54, 0xC4, 0xC4, 0xF0, 0xEC, 0x11, 0xEC, 0x11, 0xEC, 0x11, 0xEC, 0x11, 0xEC])
+check("qr choose_version bounds", choose_version(14) == 1 and choose_version(15) == 2 and choose_version(106) == 6)
+try:
+    choose_version(107); check("qr reject >106", False)
+except ValueError:
+    check("qr reject >106", True)
+check("qr png signature", make_qr_png("http://192.168.0.10:8000/?room=ABC123")[:8] == b"\x89PNG\r\n\x1a\n")
+r = client.get("/api/qr?room=TEST123")
+check("GET /api/qr", r.status_code == 200 and r.headers.get("content-type", "").startswith("image/png") and len(r.content) > 500, f"({len(r.content)} bytes)")
+r = client.get("/api/lan")
+check("GET /api/lan", r.status_code == 200 and "url" in r.json(), str(r.json()))
+r = client.get("/api/sample/ai")
+check("GET /api/sample/ai", r.status_code == 200 and r.headers.get("content-type", "").startswith("audio/wav") and len(r.content) > 1000, f"({len(r.content)} bytes)")
+if r.status_code == 200:
+    r2 = client.post("/api/predict", files={"file": ("ai.wav", r.content, "audio/wav")})
+    ok = r2.status_code == 200 and "fake_prob" in r2.json()
+    if d.mode == "demo-heuristic":
+        ok = ok and r2.json().get("label") == "FAKE"
+    check("sample ai predict -> FAKE", ok, str(r2.json())[:120])
+
+# 13) UI 스모크: 핵심 컨트롤 존재 + 채팅 제거 확인
 html = client.get("/").text
-for needle in ("micRequestBtn", "micTestBtn", "selftestBtn", "copyLinkBtn", "hybridBar", "scenarioBtn", "themePicker", "analyzeBtn"):
+for needle in ("micRequestBtn", "micTestBtn", "selftestBtn", "copyLinkBtn", "hybridBar", "scenarioBtn", "themePicker", "analyzeBtn", "qrBtn", "qrModal", "sampleAi", "injectAiBtn", "sendAiSampleBtn", "sendAiFileBtn", "aiFileInput", "playAudioToPeer", "iceServers: []"):
     check(f"UI has {needle}", needle in html)
 check("UI chat removed", "chatCard" not in html and "chatForm" not in html)
+check("UI on-premises (no STUN)", "stun.l.google.com" not in html)
 
 print(f"\n결과: PASS {len(passed)} / FAIL {len(failed)}")
 raise SystemExit(1 if failed else 0)

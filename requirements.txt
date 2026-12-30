@@ -4,6 +4,7 @@
 # PyTorch는 CUDA 버전에 맞춰 공식 설치 명령으로 먼저 받으세요:
 #   pip install torch --index-url https://download.pytorch.org/whl/cu128
 numpy>=1.26
+Pillow>=10
 soundfile>=0.12
 transformers>=4.44
 peft>=0.12

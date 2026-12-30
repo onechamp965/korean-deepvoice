@@ -28,6 +28,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .detector import Detector
 from .phishing import analyze_text
+from .qr import make_qr_png
 from .samples import wav_bytes
 from .selftest import run_selftest
 from .tts import synthesize, tts_available
@@ -163,9 +164,61 @@ async def predict_file(request: Request, file: UploadFile = File(...)):
 
 @app.get("/api/sample/{kind}")
 async def get_sample(kind: str):
-    if kind not in ("real", "fake"):
+    if kind not in ("real", "fake", "ai"):
         return JSONResponse(status_code=404, content={"error": "unknown sample"})
     return Response(wav_bytes(kind), media_type="audio/wav")
+
+
+def _lan_ip() -> str | None:
+    """로컬 사설 IP (인터넷 없어도 동작: 라우트 → 호스트명 바인딩 IP 순)."""
+    import socket
+
+    try:  # 기본 라우트 기준 (UDP 소켓만 열어 패킷은 보내지 않음)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            ip = s.getsockname()[0]
+            if not ip.startswith("127."):
+                return ip
+    except Exception:
+        pass
+    try:  # 호스트명에 바인딩된 사설 IP 중 첫 번째
+        _, _, addrs = socket.gethostbyname_ex(socket.gethostname())
+        for ip in addrs:
+            if ip.startswith(("10.", "192.168.", "172.")) and not ip.startswith("127."):
+                return ip
+    except Exception:
+        pass
+    return None
+
+
+@app.get("/api/lan")
+async def lan_info(request: Request):
+    """핸드폰/맥북 접속용 LAN 주소 (QR 모달 표시용)."""
+    host = request.headers.get("host", "127.0.0.1:8000")
+    ip = _lan_ip()
+    if ip:
+        port = host.rsplit(":", 1)[1] if ":" in host else "8000"
+        return {"lan_ip": ip, "url": f"{request.url.scheme}://{ip}:{port}"}
+    return {"lan_ip": None, "url": f"{request.url.scheme}://{host}"}
+
+
+@app.get("/api/qr")
+async def qr_code(request: Request, room: str = "default"):
+    """방 코드 접속용 QR PNG. 127.0.0.1로 접속해도 LAN IP를 넣어 핸드폰에서 스캔 가능."""
+    import re
+
+    room = re.sub(r"[^A-Za-z0-9_-]", "", room)[:16] or "default"
+    host = request.headers.get("host", "127.0.0.1:8000")
+    if "127.0.0.1" in host or "localhost" in host:
+        lan = _lan_ip()
+        if lan:
+            port = host.rsplit(":", 1)[1] if ":" in host else "8000"
+            host = f"{lan}:{port}"
+    try:
+        png = make_qr_png(f"{request.url.scheme}://{host}/?room={room}")
+    except ValueError:
+        return JSONResponse(status_code=400, content={"error": "room code too long"})
+    return Response(png, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 @app.websocket("/ws")
