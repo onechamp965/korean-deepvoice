@@ -24,6 +24,38 @@ python scripts/lan_demo.py
 
 두 사람이 통화하는 동안 **내 목소리(Local)와 상대 목소리(Remote)를 분리해** 0.5초 단위로 각각 판정합니다. 두 탭에서 같은 방 코드로 접속하면 실제 통화처럼 테스트할 수 있습니다.
 
+## 기술 스택
+
+### 백엔드 / 서버
+
+- Python 3.12 기준 배포, FastAPI + Uvicorn으로 HTTP와 WebSocket 처리.
+- WebSocket으로 16kHz PCM16의 0.5초 청크 실시간 판정 및 방 코드 기반 시그널링 릴레이.
+- WebRTC P2P: 외부 STUN/TURN 없이 LAN 호스트 후보만 사용. 같은 와이파이에서 기기 간 통신이 허용되어야 합니다.
+
+### 음성 처리 / AI
+
+- NumPy FFT 스펙트럼 분석: RMS, 플랫니스, 고주파 비율, 스펙트럼 중심, 버즈 비율.
+- 데모 휴리스틱 탐지기와 WavLM 파인튜닝 파이프라인: [`train/train_detector.py`](train/train_detector.py).
+- WavLM 오디오 특징과 Qwen3를 결합하는 LoRA 파인튜닝: [`train/train_qwen3.py`](train/train_qwen3.py), PEFT 사용. 현재 앱 추론 경로와는 미연결인 선택 실험입니다.
+- SoundFile / WAV PCM16 16kHz 파이프라인.
+- 피싱 텍스트 분석: 규칙 기반 대체 경로 + 로컬 Ollama Qwen3 연동. 8B 텍스트 LoRA 학습은 별도 [`train/train_phishing.py`](train/train_phishing.py).
+
+### 프론트엔드
+
+- 순수 HTML/CSS/JavaScript, 프레임워크·빌드 과정 없음.
+- Canvas 레이더 애니메이션과 Web Audio API의 ScriptProcessor·AnalyserNode 사용.
+- `replaceTrack`으로 AI 음성 파일을 P2P 통화 트랙에 주입.
+- 마이크 권한·입력 장치 설정 UI, 상대 음성 재생 및 통화 초대 링크·QR.
+
+### QR / 배포
+
+- 순수 Python QR 인코더: Reed-Solomon 오류 정정, EC 레벨 M, 버전 1~6. QR 인코딩 자체는 외부 QR 라이브러리를 사용하지 않습니다.
+- Pillow로 QR PNG 이미지 생성.
+- 현재 공개 배포: Vercel FastAPI + WebSocket. [배포 구성과 검증 결과](VERCEL_DEPLOYMENT.md).
+- Docker + GitHub Actions → Hugging Face Spaces 자동 배포: **추가 예정**. 현재 저장소에는 Dockerfile과 해당 워크플로가 없으며 자동 배포도 확인되지 않았습니다.
+
+로컬 HTTPS 실행과 Vercel 공개 배포는 음성 처리 위치가 다릅니다. Vercel에서는 분석용 PCM이 클라우드로 전송되므로 공개 데모를 온프레미스 실행으로 설명하지 않습니다. 현재 공개 모델 상태는 학습 가중치 없는 DEMO이며 상세 구현 상태는 [모델 안내](MODELS.md)를 참고하세요.
+
 ## 모델 구성
 
 | 역할 | 모델 | 현재 상태 |
@@ -51,7 +83,7 @@ Gradio는 데모용 업로드/큐 중심이라 0.5초 실시간 양방향 오디
 ```
 내 마이크 ──────────────> /ws?channel=local ──> 탐지기
 상대 음성(WebRTC) ──────> /ws?channel=remote ─> 탐지기
-웹 UI: 두 채널 레이더 + 연속 FAKE 경고 + 실시간 AI 채팅
+웹 UI: 두 채널 레이더 + 연속 FAKE 경고 + 피싱 텍스트 분석
 ```
 
 - `train/make_data.py` — 사람/AI 음성을 16kHz·0.5초로 자르고 train/val/test manifest 생성
